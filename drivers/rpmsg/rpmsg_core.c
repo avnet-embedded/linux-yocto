@@ -331,7 +331,7 @@ EXPORT_SYMBOL(rpmsg_trysend_offchannel);
  * rpmsg_get_mtu() - get maximum transmission buffer size for sending message.
  * @ept: the rpmsg endpoint
  *
- * This function returns maximum buffer size available for a single message.
+ * This function returns maximum buffer size available for a single outgoing message.
  *
  * Return: the maximum transmission size on success and an appropriate error
  * value on failure.
@@ -342,7 +342,7 @@ ssize_t rpmsg_get_mtu(struct rpmsg_endpoint *ept)
 	if (WARN_ON(!ept))
 		return -EINVAL;
 	if (!ept->ops->get_mtu)
-		return -EOPNOTSUPP;
+		return -ENOTSUPP;
 
 	return ept->ops->get_mtu(ept);
 }
