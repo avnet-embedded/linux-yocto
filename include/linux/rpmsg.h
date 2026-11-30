@@ -201,7 +201,6 @@ __poll_t rpmsg_poll(struct rpmsg_endpoint *ept, struct file *filp,
 			poll_table *wait);
 ssize_t rpmsg_get_mtu(struct rpmsg_endpoint *ept);
 
-ssize_t rpmsg_get_mtu(struct rpmsg_endpoint *ept);
 
 #else
 
