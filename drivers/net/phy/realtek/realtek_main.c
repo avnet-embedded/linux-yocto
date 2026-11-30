@@ -37,6 +37,11 @@
 #define RTL8211F_CLKOUT_EN			BIT(0)
 #define RTL8211F_PHYCR2_PHY_EEE_ENABLE		BIT(5)
 
+/* RTL8211F(D)(I)-VD-CG CLKOUT configuration */
+#define RTL8211FVD_CLKOUT_PAGE			0xd05
+#define RTL8211FVD_PHYCR2			0x11
+#define RTL8211FVD_CLKOUT_EN			BIT(8)
+
 #define RTL8211F_INSR_PAGE			0xa43
 #define RTL8211F_INSR				0x1d
 
@@ -158,6 +163,7 @@ static int rtl821x_probe(struct phy_device *phydev)
 	struct device *dev = &phydev->mdio.dev;
 	struct rtl821x_priv *priv;
 	u32 phy_id = phydev->drv->phy_id;
+	bool disable_clk_out;
 	int ret;
 
 	priv = devm_kzalloc(dev, sizeof(*priv), GFP_KERNEL);
@@ -177,6 +183,7 @@ static int rtl821x_probe(struct phy_device *phydev)
 	if (of_property_read_bool(dev->of_node, "realtek,aldps-enable"))
 		priv->phycr1 |= RTL8211F_ALDPS_PLL_OFF | RTL8211F_ALDPS_ENABLE | RTL8211F_ALDPS_XTAL_OFF;
 
+	disable_clk_out = of_property_read_bool(dev->of_node, "realtek,clkout-disable");
 	priv->has_phycr2 = !(phy_id == RTL_8211FVD_PHYID);
 	if (priv->has_phycr2) {
 		ret = phy_read_paged(phydev, RTL8211F_PHYCR_PAGE, RTL8211F_PHYCR2);
@@ -184,8 +191,17 @@ static int rtl821x_probe(struct phy_device *phydev)
 			return ret;
 
 		priv->phycr2 = ret & RTL8211F_CLKOUT_EN;
-		if (of_property_read_bool(dev->of_node, "realtek,clkout-disable"))
+		if (disable_clk_out)
 			priv->phycr2 &= ~RTL8211F_CLKOUT_EN;
+	} else {
+		ret = phy_read_paged(phydev, RTL8211FVD_CLKOUT_PAGE,
+				     RTL8211FVD_PHYCR2);
+		if (ret < 0)
+			return ret;
+
+		priv->phycr2 = ret & RTL8211FVD_CLKOUT_EN;
+		if (disable_clk_out)
+			priv->phycr2 &= ~RTL8211FVD_CLKOUT_EN;
 	}
 
 	phydev->priv = priv;
@@ -534,8 +550,18 @@ static int rtl8211f_config_init(struct phy_device *phydev)
 	if (ret)
 		return ret;
 
-	if (!priv->has_phycr2)
-		return 0;
+	if (!priv->has_phycr2) {
+		ret = phy_modify_paged(phydev, RTL8211FVD_CLKOUT_PAGE,
+				       RTL8211FVD_PHYCR2, RTL8211FVD_CLKOUT_EN,
+				       priv->phycr2);
+		if (ret < 0) {
+			dev_err(dev, "clkout configuration failed: %pe\n",
+				ERR_PTR(ret));
+			return ret;
+		}
+
+		return genphy_soft_reset(phydev);
+	}
 
 	/* Disable PHY-mode EEE so LPI is passed to the MAC */
 	ret = phy_modify_paged(phydev, RTL8211F_PHYCR_PAGE, RTL8211F_PHYCR2,
