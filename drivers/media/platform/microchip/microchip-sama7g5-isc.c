@@ -296,13 +296,13 @@ static void isc_sama7g5_config_dpc(struct isc_device *isc)
 	/*
 	 * Scale the nominal 10-bit black level offset (64 counts) to the
 	 * actual sensor bus width.
-	 * ISC_PFE_CFG0_BPS encodes (12 - bit_depth) / 2 in bits[30:28]:
+	 * pfe_cfg0_bps holds the bare BPS field value, (12 - bit_depth) / 2:
 	 *   BPS_EIGHT  = 4  →  8-bit  → bloff = 64 >> 2 = 16
 	 *   BPS_TEN    = 2  → 10-bit  → bloff = 64
 	 *   BPS_TWELVE = 0  → 12-bit  → bloff = min(64 << 2, 255) = 255
 	 * The BLOFF hardware field is 8-bit so values are clamped to 255.
 	 */
-	bps = FIELD_GET(ISC_PFE_CFG0_BPS_MASK, isc->config.sd_format->pfe_cfg0_bps);
+	bps = isc->config.sd_format->pfe_cfg0_bps;
 	if (bps >= 2)
 		bloff = 64u >> (bps - 2);
 	else
