@@ -925,7 +925,7 @@ static int cdns_xspi_send_stig_command(struct cdns_xspi_dev *cdns_xspi,
 		ret = cdns_xspi_sdma_handle(cdns_xspi);
 		if (ret) {
 			cdns_xspi_set_interrupts(cdns_xspi, false);
-			return ret;
+			goto fail;
 		}
 	}
 
