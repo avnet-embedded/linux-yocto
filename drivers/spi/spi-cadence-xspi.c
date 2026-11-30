@@ -1349,9 +1349,11 @@ int cdns_xspi_transfer_one_message(struct spi_controller *master,
 				cdns_xspi_prepare_transfer(cs, 1, current_cycle_count - 1,
 							   cmd_regs);
 				cdns_xspi_trigger_command(cdns_xspi, cmd_regs);
+				cdns_xspi->sdma_xfer_len = current_cycle_count - 1;
 				if (cdns_xspi_sdma_ready(cdns_xspi, true))
 					return -EIO;
-				cdns_xspi_sdma_handle(cdns_xspi);
+				if (cdns_xspi_sdma_handle(cdns_xspi))
+					return -EIO;
 				if (cdns_xspi_stig_ready(cdns_xspi, true))
 					return -EIO;
 
