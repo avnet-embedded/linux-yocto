@@ -1276,13 +1276,17 @@ static int handle_tx_rx(struct cdns_xspi_dev *cdns_xspi, void *tx_buf,
 	cdns_xspi_trigger_command(cdns_xspi, cmd_regs);
 	if (glue_command) {
 		cdns_xspi_prepare_transfer(cdns_xspi->cur_cs, read_dir, len - write_len, cmd_regs);
+		cdns_xspi->sdma_xfer_len = len - write_len;
 		cdns_xspi_trigger_command(cdns_xspi, cmd_regs);
 		wait_for_completion(&cdns_xspi->sdma_complete);
 		if (cdns_xspi->sdma_error) {
 			cdns_xspi_set_interrupts(cdns_xspi, false);
 			return -EIO;
 		}
-		cdns_xspi_sdma_handle(cdns_xspi);
+		if (cdns_xspi_sdma_handle(cdns_xspi)) {
+			cdns_xspi_set_interrupts(cdns_xspi, false);
+			return -EIO;
+		}
 		wait_for_completion(&cdns_xspi->cmd_complete);
 	}
 
