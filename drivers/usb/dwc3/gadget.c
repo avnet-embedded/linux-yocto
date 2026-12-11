@@ -2086,7 +2086,7 @@ static int __dwc3_gadget_ep_queue(struct dwc3_ep *dep, struct dwc3_request *req)
 				 * TRANSFER is issued when an entry is added
 				 * into request list.
 				 */
-				dwc3_stop_active_transfer(dep, true, true);
+				dwc3_stop_active_transfer(dep, false, true);
 				dep->flags = DWC3_EP_ENABLED;
 			}
 
@@ -3829,7 +3829,7 @@ static bool dwc3_gadget_endpoint_trbs_complete(struct dwc3_ep *dep,
 			 */
 			dep->flags |= DWC3_EP_PENDING_REQUEST;
 		else if (status == -EXDEV)
-			dwc3_stop_active_transfer(dep, true, true);
+			dwc3_stop_active_transfer(dep, false, true);
 	} else if (dwc3_gadget_ep_should_continue(dep))
 		if (__dwc3_gadget_kick_transfer(dep) == 0)
 			no_started_trb = false;
