@@ -2081,7 +2081,7 @@ static int __dwc3_gadget_ep_queue(struct dwc3_ep *dep, struct dwc3_request *req)
 				 * TRANSFER is issued when an entry is added
 				 * into request list.
 				 */
-				dwc3_stop_active_transfer(dep, true, true);
+				dwc3_stop_active_transfer(dep, false, true);
 				dep->flags = DWC3_EP_ENABLED;
 			}
 
