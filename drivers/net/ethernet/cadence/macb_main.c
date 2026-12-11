@@ -4359,6 +4359,7 @@ static int macb_taprio_setup_replace(struct net_device *ndev,
 	struct ethtool_link_ksettings kset;
 	struct macb_queue *queue;
 	size_t i, q;
+	u8 queue_id;
 	int err;
 
 	if (conf->num_entries > bp->num_queues) {
@@ -4444,13 +4445,14 @@ static int macb_taprio_setup_replace(struct net_device *ndev,
 			goto cleanup;
 		}
 
-		q = order_base_2(entry->gate_mask);
-		enst_queue[q].start_time_mask =
+		/* Map the hardware queue to its index in bp->queues (the mask may be sparse) */
+		queue_id = hweight32(bp->queue_mask & (entry->gate_mask - 1));
+		enst_queue[queue_id].start_time_mask =
 			(start_time_sec << GEM_START_TIME_SEC_OFFSET) |
 			start_time_nsec;
-		enst_queue[q].on_time_bytes =
+		enst_queue[queue_id].on_time_bytes =
 			enst_ns_to_hw_units(entry->interval, speed);
-		enst_queue[q].off_time_bytes =
+		enst_queue[queue_id].off_time_bytes =
 			enst_ns_to_hw_units(conf->cycle_time - entry->interval, speed);
 
 		configured_queues |= entry->gate_mask;
