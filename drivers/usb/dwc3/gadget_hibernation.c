@@ -318,8 +318,14 @@ void dwc3_gadget_enter_hibernation(struct dwc3 *dwc)
 		if (!(dep->flags & DWC3_EP_ENABLED))
 			continue;
 
-		if (dep->flags & DWC3_EP_TRANSFER_STARTED)
+		if (dep->flags & DWC3_EP_TRANSFER_STARTED) {
+			u8 rsc_idx = dep->resource_index;
+
 			dwc3_stop_active_transfer(dep, false, true);
+
+			/* restart_ep0_trans() reuses the index on wakeup */
+			dep->resource_index = rsc_idx;
+		}
 
 		dep->flags &= ~DWC3_EP_TRANSFER_STARTED;
 
