@@ -226,20 +226,15 @@ static ssize_t n_vclocks_store(struct device *dev,
 
 	/* Need to create more vclocks */
 	if (num > ptp->n_vclocks) {
-		unsigned int nb_vclocks = num - ptp->n_vclocks;
-
-		for (i = 0; i < nb_vclocks; i++) {
+		for (i = 0; i < num - ptp->n_vclocks; i++) {
 			vclock = ptp_vclock_register(ptp);
-			if (!vclock) {
-				dev_err(dev, "failed to create more than %u (out of %u) virtual clocks for ptp%d\n",
-					i, nb_vclocks, ptp->index);
-				goto out;
+			if (IS_ERR(vclock)) {
+				err = PTR_ERR(vclock);
+				goto err_register;
 			}
 
-			*(ptp->vclock_index + ptp->n_vclocks) =
+			*(ptp->vclock_index + ptp->n_vclocks + i) =
 				vclock->clock->index;
-
-			ptp->n_vclocks++;
 
 			dev_info(dev, "new virtual clock ptp%d\n",
 				 vclock->clock->index);
@@ -254,8 +249,6 @@ static ssize_t n_vclocks_store(struct device *dev,
 
 		for (i = 1; i <= ptp->n_vclocks - num; i++)
 			*(ptp->vclock_index + ptp->n_vclocks - i) = -1;
-
-		ptp->n_vclocks = num;
 	}
 
 	/* Need to inform about changed physical clock behavior */
@@ -266,14 +259,27 @@ static ssize_t n_vclocks_store(struct device *dev,
 			dev_info(dev, "guarantee physical clock free running\n");
 	}
 
+	ptp->n_vclocks = num;
 	mutex_unlock(&ptp->n_vclocks_mux);
 
 	return count;
+err_register:
+	num = i;
+	if (num)
+		device_for_each_child_reverse(dev, &num, unregister_vclock);
+	for (num = 0; num < i; num++)
+		ptp->vclock_index[ptp->n_vclocks + num] = -1;
 out:
 	mutex_unlock(&ptp->n_vclocks_mux);
 	return err;
 }
 static DEVICE_ATTR_RW(n_vclocks);
+
+void ptp_vclock_remove_sysfs(struct ptp_clock *ptp)
+{
+	if (!ptp->is_virtual_clock)
+		device_remove_file(&ptp->dev, &dev_attr_n_vclocks);
+}
 
 static ssize_t max_vclocks_show(struct device *dev,
 				struct device_attribute *attr, char *page)
